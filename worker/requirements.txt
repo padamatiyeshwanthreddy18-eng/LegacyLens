@@ -1,0 +1,9 @@
+pydriller==2.6
+lizard==1.17.13
+sentence-transformers==3.2.1
+psycopg[binary]==3.2.3
+pgvector==0.3.6
+redis==5.2.0
+fastapi==0.115.5
+uvicorn==0.32.1
+pytest==8.3.3

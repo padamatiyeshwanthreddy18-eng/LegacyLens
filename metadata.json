@@ -1,0 +1,6 @@
+{
+  "name": "LegacyLens",
+  "description": "Repository-intelligence platform for hotspot detection, co-change coupling analysis, bus-factor ownership mapping, reviewer recommendations, and semantic Q&A over Git history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

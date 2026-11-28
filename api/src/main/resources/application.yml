@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: legacylens-api
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/legacylens}
+    username: ${SPRING_DATASOURCE_USERNAME:legacylens}
+    password: ${SPRING_DATASOURCE_PASSWORD:legacylens}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+server:
+  port: 8080
+
+legacylens:
+  redis-queue-key: ${LEGACYLENS_REDIS_QUEUE_KEY:legacylens:jobs}
+  embedding-url: ${LEGACYLENS_EMBEDDING_URL:http://localhost:8001/embed}
+  gemini-api-key: ${GEMINI_API_KEY:}

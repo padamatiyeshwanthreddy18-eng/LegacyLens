@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: legacylens-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-legacylens}
+      POSTGRES_USER: ${POSTGRES_USER:-legacylens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-legacylens}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-legacylens} -d ${POSTGRES_DB:-legacylens}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: legacylens-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    container_name: legacylens-worker
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-legacylens}:${POSTGRES_PASSWORD:-legacylens}@postgres:5432/${POSTGRES_DB:-legacylens}
+      REDIS_URL: redis://redis:6379/0
+      REDIS_QUEUE_KEY: legacylens:jobs
+      EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
+      EMBEDDING_SERVER_PORT: "8001"
+      CLONE_ROOT: /tmp/legacylens-repos
+      MAX_COUPLING_FILES: "30"
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: legacylens-api
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-legacylens}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-legacylens}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-legacylens}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      LEGACYLENS_REDIS_QUEUE_KEY: legacylens:jobs
+      LEGACYLENS_EMBEDDING_URL: http://worker:8001/embed
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    container_name: legacylens-web
+    environment:
+      VITE_API_BASE_URL: ""
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
